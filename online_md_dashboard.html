@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>온라인 MD 매출·이익률 대시보드 · 잇미샤</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f7f8fa;
+    --panel: #ffffff;
+    --border: #e6e8ec;
+    --text: #1a1d23;
+    --text-muted: #6b7280;
+    --accent: #2563eb;
+    --accent-soft: #eff5ff;
+    --green: #16a34a;
+    --red: #dc2626;
+    --amber: #d97706;
+    --pink: #db2777;
+    --purple: #7c3aed;
+    --gray-soft: #f3f4f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-pill {
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .controls select, .controls button {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .controls button.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 1000px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .kpi-value { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .kpi-delta { font-size: 12px; font-weight: 600; margin-top: 4px; }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--red); }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 8px 14px;
+    border: none;
+    background: none;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .panel-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .panel-title .hint { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+  .row-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .row-2 { grid-template-columns: 1fr; } }
+
+  .chart-box { position: relative; height: 320px; }
+  .chart-box.tall { height: 380px; }
+
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.data th, table.data td {
+    padding: 8px 10px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table.data th { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+  table.data td.cat, table.data th.cat { text-align: left; }
+  table.data tr:hover td { background: var(--gray-soft); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-S { background: #fee2e2; color: #b91c1c; }
+  .badge-A { background: #ffedd5; color: #c2410c; }
+  .badge-B { background: #fef9c3; color: #a16207; }
+  .badge-C { background: #dbeafe; color: #1e40af; }
+  .badge-D { background: #e5e7eb; color: #4b5563; }
+
+  .cat-원피스 { background: #fce7f3; color: #be185d; }
+  .cat-팬츠 { background: #dbeafe; color: #1d4ed8; }
+  .cat-스커트 { background: #ede9fe; color: #6d28d9; }
+  .cat-블라우스 { background: #fef9c3; color: #a16207; }
+  .cat-자켓 { background: #ffedd5; color: #c2410c; }
+  .cat-아우터 { background: #fee2e2; color: #b91c1c; }
+  .cat-니트 { background: #d1fae5; color: #065f46; }
+
+  .narrative {
+    background: #fefce8;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .narrative b { color: var(--text); }
+  .narrative.purple { background: #f5f3ff; border-color: #ddd6fe; }
+  .narrative.green { background: #f0fdf4; border-color: #bbf7d0; }
+
+  .small-caption { font-size: 11px; color: var(--text-muted); margin-top: 6px; text-align: center; }
+
+  .hidden { display: none; }
+
+  /* KPI ref table */
+  table.kpi-def {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.kpi-def th, table.kpi-def td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  table.kpi-def th {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--gray-soft);
+  }
+  table.kpi-def .label { font-weight: 600; }
+
+  footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 20px 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>📊 온라인 MD 매출·이익률 대시보드
+    <span class="brand-pill">it MICHAA · 잇미샤</span>
+  </h1>
+  <div class="controls">
+    <span style="font-size:12px;color:var(--text-muted);align-self:center">기간:</span>
+    <button class="active" data-period="3m">최근 3개월</button>
+    <button data-period="ytd">YTD</button>
+    <span style="font-size:12px;color:var(--text-muted);align-self:center;margin-left:8px">담당MD:</span>
+    <select id="mdFilter">
+      <option value="all">전체 MD</option>
+      <option value="김리아">김리아 (원피스 라인)</option>
+      <option value="박지원">박지원 (하의 라인)</option>
+      <option value="이수진">이수진 (블라우스/자켓)</option>
+      <option value="최민혁">최민혁 (아우터/니트)</option>
+    </select>
+  </div>
+</header>
+
+<!-- KPI 카드 -->
+<div class="kpi-grid" id="kpiGrid"></div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" data-tab="trend">📈 추세 (월·주)</button>
+  <button class="tab" data-tab="category">🛍 카테고리별 분석</button>
+  <button class="tab" data-tab="sku">💎 Top/Bottom SKU</button>
+  <button class="tab" data-tab="kpi">📑 KPI 정의·벤치마크</button>
+</div>
+
+<!-- TAB: 추세 -->
+<div class="tab-panel" data-panel="trend">
+  <div class="narrative">
+    <b>💡 인사이트</b> · FW→SS 시즌 전환기(3월)에도 매출이 안정 유지되었고, 4월부터 원피스/팬츠/스커트가 가속되며 SS 본격 시즌 진입.
+    마진율은 마진 낮은 아우터·니트 비중 감소로 <b>64.9% → 67.5%</b> 점진 상승.
+    주간으로는 W19에 36.4M원으로 13주 중 최고점 — 메인배너 소재 교체 효과로 추정.
+  </div>
+
+  <div class="row-2" style="margin-top:16px">
+    <div class="panel">
+      <div class="panel-title">📈 월별 매출·이익 추세 <span class="hint">단위: 백만원</span></div>
+      <div class="chart-box"><canvas id="chartMonthly"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📊 월별 마진율·반품률 <span class="hint">단위: %</span></div>
+      <div class="chart-box"><canvas id="chartMargin"></canvas></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">📉 주간 매출 추세 (최근 13주) <span class="hint">2026-W07 ~ 2026-W19</span></div>
+    <div class="chart-box tall"><canvas id="chartWeekly"></canvas></div>
+  </div>
+</div>
+
+<!-- TAB: 카테고리 -->
+<div class="tab-panel hidden" data-panel="category">
+  <div class="narrative purple">
+    <b>💡 매출 1위 ≠ 마진 1위</b> · <b>원피스</b>가 매출 비중 30%로 1위지만 마진율은 평균 수준(67%).
+    진짜 효자는 <b>스커트(73%)와 팬츠(72%)</b> — 단가가 낮아도 마진 기여가 매우 높음.
+    반대로 <b>아우터(45~50%)와 니트(56~60%)</b>는 FW 시즌 종료된 4~5월에는 빠른 소진 우선.
+  </div>
+
+  <div class="row-2" style="margin-top:16px">
+    <div class="panel">
+      <div class="panel-title">🛍 카테고리별 누적 매출·이익 (3개월) <span class="hint">막대=매출, 점=마진율</span></div>
+      <div class="chart-box tall"><canvas id="chartCatMix"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">🥧 매출 구성비 <span class="hint">3개월 합산</span></div>
+      <div class="chart-box tall"><canvas id="chartCatPie"></canvas></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">📋 카테고리 × 월별 상세 <span class="hint">매출/이익/마진율/주문/전환율/반품률</span></div>
+    <div style="overflow-x:auto">
+      <table class="data" id="tableCat"></table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: SKU -->
+<div class="tab-panel hidden" data-panel="sku">
+  <div class="narrative green">
+    <b>💎 SKU 수익성 등급(S~D)</b> · 플리츠 미디 원피스(S)·플리츠 롱 스커트(S)·트위드 자켓(A)·코튼 와이드 팬츠(A)가 마진 기여 상위 4개.
+    테일러드 울 코트(C)는 마진율 31%·반품률 20%로 시즌 후반 소진 전략 우선. 마진 기여도 상위 20% SKU가 누적 마진의 80% 이상을 차지하는 <b>파레토 패턴</b> 관찰.
+  </div>
+
+  <div class="row-2" style="margin-top:16px">
+    <div class="panel">
+      <div class="panel-title">💰 마진액 기준 SKU 랭킹</div>
+      <div class="chart-box tall"><canvas id="chartSkuMargin"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📊 매출 vs 마진율 (버블=판매수량)</div>
+      <div class="chart-box tall"><canvas id="chartSkuBubble"></canvas></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">📋 SKU 수익성 상세표 <span class="hint">마진액 내림차순</span></div>
+    <div style="overflow-x:auto">
+      <table class="data" id="tableSku"></table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: KPI 정의 -->
+<div class="tab-panel hidden" data-panel="kpi">
+  <div class="narrative">
+    <b>📑 패션 이커머스 업계 표준 온라인 MD KPI</b> — 무신사·29CM·W컨셉·Net-a-Porter·Farfetch·SSF샵 등에서 공통적으로 트래킹하는 지표들입니다.
+    잇미샤의 현재값을 컨템포러리 자사몰 평균 벤치마크와 함께 표시했습니다.
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <table class="kpi-def">
+      <thead>
+        <tr><th style="width:140px">KPI</th><th>정의 / 공식</th><th style="width:140px">현재값</th><th style="width:200px">업계 벤치마크</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="label">GMV<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">Gross Merchandise Value</span></td><td>거래총액 = 매출액. 시즌·플랫폼간 비교의 기준 지표.</td><td>376M원 (3개월)</td><td>—</td></tr>
+        <tr><td class="label">GP<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">Gross Profit / 매출총이익</span></td><td>매출 − 매출원가 (할인·반품 후)</td><td>250M원</td><td>—</td></tr>
+        <tr><td class="label">GPM<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">Gross Profit Margin · 마진율</span></td><td>GP ÷ GMV. <b>가장 중요한 수익성 지표.</b></td><td>66.5%</td><td>컨템포러리 정상가 55~65%</td></tr>
+        <tr><td class="label">AOV<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">Average Order Value · 객단가</span></td><td>매출 ÷ 주문수</td><td>263,000원</td><td>180~280K원</td></tr>
+        <tr><td class="label">CVR<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">Conversion Rate · 전환율</span></td><td>주문수 ÷ UV</td><td>1.08%</td><td>0.8~1.5% (의류)</td></tr>
+        <tr><td class="label">반품률<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">Return Rate</span></td><td>반품수량 ÷ 판매수량</td><td>4.1%</td><td>의류 8~12%, 럭셔리 ≤5%</td></tr>
+        <tr><td class="label">Sell-through<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">소진율</span></td><td>판매수량 ÷ 매입수량. 시즌 종료 시점 기준.</td><td>별도 트래킹</td><td>시즌 마감 70%↑ 목표</td></tr>
+        <tr><td class="label">Markdown<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">할인율</span></td><td>(정상가 − 평균판매가) ÷ 정상가</td><td>카테고리별 0~50%</td><td>시즌오프 30~50%</td></tr>
+        <tr><td class="label">Margin Contribution<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">SKU 마진 기여도</span></td><td>SKU 마진액 ÷ 전체 마진액</td><td>플리츠 원피스 1위 (6.1%)</td><td>상위 20% SKU = 80% 기여 (파레토)</td></tr>
+        <tr><td class="label">Inventory Turnover<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">재고회전율</span></td><td>365 ÷ 평균 재고회전일수</td><td>5~20회/년</td><td>연 8회 이상이 건강한 회전</td></tr>
+        <tr><td class="label">목표 대비 달성률<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">vs Target</span></td><td>실제 매출 ÷ 목표 매출</td><td>월 평균 97%</td><td>90~110% 정상 범위</td></tr>
+        <tr><td class="label">전월 대비 성장률<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">MoM Growth</span></td><td>(당월 − 전월) ÷ 전월</td><td>Apr +3.8%</td><td>SS 시즌 +10~20% 가속 정상</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  데이터 소스: Notion 매출·KPI 대시보드 DB + SKU 수익성 분석 DB · 잇미샤(it MICHAA) 샘플 데이터 · 2026-05-12 생성
+</footer>
+
+</div>
+
+<script>
+// ============== 데이터 ==============
+const DATA = {
+  monthly: [
+    // {month, category, sales, profit, margin, orders, uv, cvr, returnRate, target, md}
+    {month:"2026-02", cat:"원피스", sales:28, profit:18.76, margin:0.67, orders:112, uv:95000, cvr:0.0118, ret:0.038, target:1.02, md:"김리아"},
+    {month:"2026-02", cat:"팬츠", sales:15, profit:10.8, margin:0.72, orders:60, uv:50000, cvr:0.012, ret:0.033, target:0.93, md:"박지원"},
+    {month:"2026-02", cat:"스커트", sales:12, profit:8.76, margin:0.73, orders:50, uv:42000, cvr:0.0119, ret:0.02, target:0.95, md:"박지원"},
+    {month:"2026-02", cat:"블라우스", sales:10, profit:6.8, margin:0.68, orders:42, uv:36000, cvr:0.0117, ret:0.071, target:0.91, md:"이수진"},
+    {month:"2026-02", cat:"자켓", sales:9, profit:6.3, margin:0.70, orders:23, uv:28000, cvr:0.0082, ret:0.043, target:0.88, md:"이수진"},
+    {month:"2026-02", cat:"아우터", sales:18, profit:9.0, margin:0.50, orders:36, uv:60000, cvr:0.006, ret:0.083, target:1.05, md:"최민혁"},
+    {month:"2026-02", cat:"니트", sales:14, profit:8.4, margin:0.60, orders:70, uv:55000, cvr:0.0127, ret:0.043, target:0.98, md:"최민혁"},
+
+    {month:"2026-03", cat:"원피스", sales:32, profit:21.76, margin:0.68, orders:128, uv:105000, cvr:0.0122, ret:0.04, target:1.07, md:"김리아"},
+    {month:"2026-03", cat:"팬츠", sales:18, profit:13.14, margin:0.73, orders:72, uv:58000, cvr:0.0124, ret:0.028, target:1.00, md:"박지원"},
+    {month:"2026-03", cat:"스커트", sales:14, profit:10.36, margin:0.74, orders:58, uv:47000, cvr:0.0123, ret:0.017, target:1.02, md:"박지원"},
+    {month:"2026-03", cat:"블라우스", sales:12, profit:8.28, margin:0.69, orders:50, uv:42000, cvr:0.0119, ret:0.06, target:0.95, md:"이수진"},
+    {month:"2026-03", cat:"자켓", sales:8, profit:5.6, margin:0.70, orders:20, uv:25000, cvr:0.008, ret:0.05, target:0.85, md:"이수진"},
+    {month:"2026-03", cat:"아우터", sales:12, profit:5.76, margin:0.48, orders:24, uv:45000, cvr:0.0053, ret:0.083, target:0.92, md:"최민혁"},
+    {month:"2026-03", cat:"니트", sales:10, profit:5.8, margin:0.58, orders:50, uv:45000, cvr:0.0111, ret:0.06, target:0.93, md:"최민혁"},
+
+    {month:"2026-04", cat:"원피스", sales:38, profit:25.46, margin:0.67, orders:152, uv:125000, cvr:0.0122, ret:0.039, target:1.12, md:"김리아"},
+    {month:"2026-04", cat:"팬츠", sales:22, profit:15.84, margin:0.72, orders:88, uv:70000, cvr:0.0126, ret:0.034, target:1.10, md:"박지원"},
+    {month:"2026-04", cat:"스커트", sales:17, profit:12.41, margin:0.73, orders:70, uv:56000, cvr:0.0125, ret:0.021, target:1.09, md:"박지원"},
+    {month:"2026-04", cat:"블라우스", sales:14, profit:9.52, margin:0.68, orders:58, uv:48000, cvr:0.0121, ret:0.052, target:1.03, md:"이수진"},
+    {month:"2026-04", cat:"자켓", sales:7, profit:4.97, margin:0.71, orders:18, uv:22000, cvr:0.0082, ret:0.056, target:0.83, md:"이수진"},
+    {month:"2026-04", cat:"아우터", sales:6, profit:2.7, margin:0.45, orders:12, uv:32000, cvr:0.0038, ret:0.167, target:0.75, md:"최민혁"},
+    {month:"2026-04", cat:"니트", sales:6, profit:3.36, margin:0.56, orders:30, uv:30000, cvr:0.01, ret:0.067, target:0.80, md:"최민혁"},
+
+    {month:"2026-05*", cat:"원피스", sales:18, profit:11.88, margin:0.66, orders:72, uv:62000, cvr:0.0116, ret:0.042, target:0.95, md:"김리아"},
+    {month:"2026-05*", cat:"팬츠", sales:12, profit:8.52, margin:0.71, orders:48, uv:40000, cvr:0.012, ret:0.031, target:1.05, md:"박지원"},
+    {month:"2026-05*", cat:"스커트", sales:9, profit:6.48, margin:0.72, orders:38, uv:32000, cvr:0.0119, ret:0.026, target:1.02, md:"박지원"},
+    {month:"2026-05*", cat:"블라우스", sales:8, profit:5.36, margin:0.67, orders:33, uv:28000, cvr:0.0118, ret:0.061, target:1.00, md:"이수진"},
+    {month:"2026-05*", cat:"자켓", sales:3, profit:2.07, margin:0.69, orders:8, uv:12000, cvr:0.0067, ret:0.125, target:0.70, md:"이수진"},
+    {month:"2026-05*", cat:"아우터", sales:2, profit:0.84, margin:0.42, orders:4, uv:18000, cvr:0.0022, ret:0.25, target:0.50, md:"최민혁"},
+    {month:"2026-05*", cat:"니트", sales:2, profit:1.04, margin:0.52, orders:10, uv:18000, cvr:0.0056, ret:0.10, target:0.60, md:"최민혁"}
+  ],
+  weekly: [
+    {wk:"W07", sales:24, profit:14.4, margin:0.60, orders:90, uv:85000},
+    {wk:"W08", sales:26, profit:16.64, margin:0.64, orders:98, uv:90000},
+    {wk:"W09", sales:28, profit:18.48, margin:0.66, orders:105, uv:92000},
+    {wk:"W10", sales:26, profit:16.9, margin:0.65, orders:100, uv:88000},
+    {wk:"W11", sales:27, profit:17.82, margin:0.66, orders:102, uv:92000},
+    {wk:"W12", sales:25, profit:16.25, margin:0.65, orders:94, uv:86000},
+    {wk:"W13", sales:28, profit:18.48, margin:0.66, orders:105, uv:95000},
+    {wk:"W14", sales:26, profit:17.16, margin:0.66, orders:100, uv:90000},
+    {wk:"W15", sales:28, profit:18.76, margin:0.67, orders:108, uv:96000},
+    {wk:"W16", sales:27, profit:18.09, margin:0.67, orders:104, uv:94000},
+    {wk:"W17", sales:29, profit:19.72, margin:0.68, orders:112, uv:99000},
+    {wk:"W18", sales:30, profit:20.10, margin:0.67, orders:117, uv:102000},
+    {wk:"W19", sales:36.4, profit:24.39, margin:0.67, orders:142, uv:115000}
+  ],
+  skus: [
+    {name:"플리츠 미디 원피스 (아이보리)", cat:"원피스", grade:"S", listPrice:298000, cost:75000, avg:238400, qty:93, sales:22.17, marginAmt:15.19, margin:0.685, turnover:18, ret:0.022, note:"최고 효자. 재입고 검토 필요"},
+    {name:"플리츠 롱 스커트", cat:"스커트", grade:"S", listPrice:218000, cost:55000, avg:218000, qty:22, sales:4.80, marginAmt:3.59, margin:0.748, turnover:28, ret:0, note:"정가 판매 유지. 재고 충분"},
+    {name:"트위드 크롭 자켓 (블랙)", cat:"자켓", grade:"A", listPrice:398000, cost:95000, avg:318400, qty:15, sales:4.78, marginAmt:3.35, margin:0.702, turnover:35, ret:0, note:""},
+    {name:"실크 셔츠 블라우스", cat:"블라우스", grade:"B", listPrice:248000, cost:60000, avg:198400, qty:14, sales:2.78, marginAmt:1.94, margin:0.697, turnover:75, ret:0.071, note:""},
+    {name:"코튼 와이드 팬츠", cat:"팬츠", grade:"A", listPrice:168000, cost:35000, avg:134400, qty:19, sales:2.55, marginAmt:1.89, margin:0.740, turnover:22, ret:0, note:""},
+    {name:"테일러드 울 코트 (네이비)", cat:"아우터", grade:"C", listPrice:698000, cost:240000, avg:348900, qty:5, sales:1.74, marginAmt:0.54, margin:0.312, turnover:220, ret:0.20, note:"이월. 마진 낮고 반품률 높음 - 소진 우선"}
+  ]
+};
+
+const COLORS = {
+  원피스: "#db2777", 팬츠: "#1d4ed8", 스커트: "#7c3aed",
+  블라우스: "#a16207", 자켓: "#c2410c", 아우터: "#b91c1c", 니트: "#065f46"
+};
+const fmtKRW = v => v >= 1000 ? `${(v/1000).toFixed(1)}B` : `${v.toFixed(0)}M`;
+const fmtKRWWon = v => `${Math.round(v).toLocaleString()}원`;
+const fmtPct = v => `${(v*100).toFixed(1)}%`;
+const fmtInt = v => Math.round(v).toLocaleString();
+
+// ============== KPI Cards ==============
+function calcKpi(rows) {
+  const sales = rows.reduce((s,r)=>s+r.sales,0);
+  const profit = rows.reduce((s,r)=>s+r.profit,0);
+  const orders = rows.reduce((s,r)=>s+r.orders,0);
+  const uv = rows.reduce((s,r)=>s+r.uv,0);
+  const margin = profit/sales;
+  const aov = (sales*1e6)/orders;
+  const ret = rows.reduce((s,r)=>s+r.ret*r.orders,0)/orders;
+  const target = rows.reduce((s,r)=>s+r.target*r.sales,0)/sales;
+  return { sales, profit, margin, orders, uv, aov, ret, target };
+}
+
+function renderKpi() {
+  const md = document.getElementById("mdFilter").value;
+  const rows = md === "all" ? DATA.monthly : DATA.monthly.filter(r=>r.md===md);
+  const k = calcKpi(rows);
+
+  // 전월 대비 (Mar vs Apr 전체)
+  const mar = calcKpi(rows.filter(r=>r.month==="2026-03"));
+  const apr = calcKpi(rows.filter(r=>r.month==="2026-04"));
+  const mom = mar.sales > 0 ? (apr.sales-mar.sales)/mar.sales : 0;
+
+  const cards = [
+    {label:"누적 매출", val:fmtKRW(k.sales)+"원", sub:"최근 3개월 (Feb~May 10일)"},
+    {label:"누적 매출이익", val:fmtKRW(k.profit)+"원", sub:`이익률 ${fmtPct(k.margin)}`},
+    {label:"평균 마진율", val:fmtPct(k.margin), sub:"GPM (가중평균)", delta:apr.margin-mar.margin > 0 ? "up" : "down", deltaVal:`${((apr.margin-mar.margin)*100).toFixed(1)}%p`},
+    {label:"누적 주문", val:fmtInt(k.orders)+"건", sub:`AOV ${fmtKRWWon(k.aov)}`},
+    {label:"누적 UV", val:fmtInt(k.uv), sub:`전환율 ${fmtPct(k.orders/k.uv)}`},
+    {label:"평균 반품률", val:fmtPct(k.ret), sub:"업계 8~12% 대비 양호"}
+  ];
+
+  document.getElementById("kpiGrid").innerHTML = cards.map(c=>`
+    <div class="kpi">
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-value">${c.val}</div>
+      <div class="kpi-sub">${c.sub}</div>
+      ${c.delta ? `<div class="kpi-delta ${c.delta}">${c.delta==="up"?"▲":"▼"} ${c.deltaVal} MoM</div>` : ""}
+    </div>
+  `).join("");
+}
+
+// ============== Charts ==============
+let charts = {};
+const destroyAll = () => { Object.values(charts).forEach(c=>c && c.destroy()); charts={}; };
+
+function rowsByMD() {
+  const md = document.getElementById("mdFilter").value;
+  return md === "all" ? DATA.monthly : DATA.monthly.filter(r=>r.md===md);
+}
+
+function renderTrend() {
+  const rows = rowsByMD();
+  const months = [...new Set(DATA.monthly.map(r=>r.month))];
+  const salesByMonth = months.map(m => rows.filter(r=>r.month===m).reduce((s,r)=>s+r.sales,0));
+  const profitByMonth = months.map(m => rows.filter(r=>r.month===m).reduce((s,r)=>s+r.profit,0));
+  const marginByMonth = months.map((m,i) => salesByMonth[i] > 0 ? profitByMonth[i]/salesByMonth[i] : 0);
+  const retByMonth = months.map(m => {
+    const mr = rows.filter(r=>r.month===m);
+    const o = mr.reduce((s,r)=>s+r.orders,0);
+    return o > 0 ? mr.reduce((s,r)=>s+r.ret*r.orders,0)/o : 0;
+  });
+
+  // Chart 1: Monthly sales + profit bar
+  charts.monthly = new Chart(document.getElementById("chartMonthly"), {
+    type:"bar",
+    data:{labels:months, datasets:[
+      {label:"매출", data:salesByMonth, backgroundColor:"#2563eb", borderRadius:6, order:2},
+      {label:"매출이익", data:profitByMonth, backgroundColor:"#93c5fd", borderRadius:6, order:1}
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:"top",labels:{usePointStyle:true,boxWidth:8}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw.toFixed(1)}M원`}}},
+      scales:{y:{beginAtZero:true, ticks:{callback:v=>v+"M"}}}
+    }
+  });
+
+  // Chart 2: margin + return rate
+  charts.margin = new Chart(document.getElementById("chartMargin"), {
+    type:"line",
+    data:{labels:months, datasets:[
+      {label:"마진율", data:marginByMonth.map(v=>+(v*100).toFixed(1)), borderColor:"#16a34a", backgroundColor:"#bbf7d0", fill:true, tension:0.3, yAxisID:"y"},
+      {label:"반품률", data:retByMonth.map(v=>+(v*100).toFixed(2)), borderColor:"#dc2626", backgroundColor:"#fecaca", fill:false, tension:0.3, yAxisID:"y2"}
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:"top",labels:{usePointStyle:true,boxWidth:8}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw}%`}}},
+      scales:{
+        y:{title:{display:true,text:"마진율"}, min:40, max:80, ticks:{callback:v=>v+"%"}},
+        y2:{position:"right", grid:{display:false}, title:{display:true,text:"반품률"}, min:0, max:10, ticks:{callback:v=>v+"%"}}
+      }
+    }
+  });
+
+  // Weekly trend
+  charts.weekly = new Chart(document.getElementById("chartWeekly"), {
+    type:"line",
+    data:{labels:DATA.weekly.map(w=>w.wk), datasets:[
+      {label:"매출 (백만원)", data:DATA.weekly.map(w=>w.sales), borderColor:"#2563eb", backgroundColor:"#dbeafe", fill:true, tension:0.3, yAxisID:"y"},
+      {label:"마진율 (%)", data:DATA.weekly.map(w=>+(w.margin*100).toFixed(1)), borderColor:"#16a34a", borderDash:[6,4], tension:0.3, yAxisID:"y2"}
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:"top",labels:{usePointStyle:true,boxWidth:8}}},
+      scales:{
+        y:{title:{display:true,text:"매출(M)"}, beginAtZero:true},
+        y2:{position:"right", grid:{display:false}, title:{display:true,text:"마진율(%)"}, min:55, max:75}
+      }
+    }
+  });
+}
+
+function renderCategory() {
+  const rows = rowsByMD();
+  const cats = ["원피스","팬츠","스커트","블라우스","자켓","아우터","니트"];
+  const salesByCat = cats.map(c => rows.filter(r=>r.cat===c).reduce((s,r)=>s+r.sales,0));
+  const profitByCat = cats.map(c => rows.filter(r=>r.cat===c).reduce((s,r)=>s+r.profit,0));
+  const marginByCat = cats.map((c,i) => salesByCat[i]>0 ? profitByCat[i]/salesByCat[i] : 0);
+
+  charts.catMix = new Chart(document.getElementById("chartCatMix"), {
+    data:{labels:cats, datasets:[
+      {type:"bar", label:"매출(M)", data:salesByCat, backgroundColor:cats.map(c=>COLORS[c]+"cc"), borderRadius:6, yAxisID:"y", order:2},
+      {type:"bar", label:"이익(M)", data:profitByCat, backgroundColor:cats.map(c=>COLORS[c]+"66"), borderRadius:6, yAxisID:"y", order:2},
+      {type:"line", label:"마진율(%)", data:marginByCat.map(v=>+(v*100).toFixed(1)), borderColor:"#111827", backgroundColor:"#111827", yAxisID:"y2", tension:0.3, order:1}
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:"top",labels:{usePointStyle:true,boxWidth:8}}},
+      scales:{
+        y:{title:{display:true,text:"매출/이익 (M)"}, beginAtZero:true},
+        y2:{position:"right", grid:{display:false}, title:{display:true,text:"마진율(%)"}, min:30, max:80}
+      }
+    }
+  });
+
+  charts.catPie = new Chart(document.getElementById("chartCatPie"), {
+    type:"doughnut",
+    data:{labels:cats, datasets:[{data:salesByCat, backgroundColor:cats.map(c=>COLORS[c]), borderWidth:2, borderColor:"white"}]},
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:"60%",
+      plugins:{
+        legend:{position:"right",labels:{usePointStyle:true,boxWidth:10,font:{size:12}}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw.toFixed(1)}M원 (${(c.raw/salesByCat.reduce((a,b)=>a+b,0)*100).toFixed(1)}%)`}}
+      }
+    }
+  });
+
+  // Detail table
+  const months = ["2026-02","2026-03","2026-04","2026-05*"];
+  const hdr = `<thead><tr><th class="cat">카테고리</th>${months.map(m=>`<th>${m} 매출</th>`).join("")}<th>3M 합계</th><th>이익</th><th>마진율</th><th>전환율</th><th>반품률</th></tr></thead>`;
+  const body = cats.map(c=>{
+    const r = rows.filter(x=>x.cat===c);
+    const cells = months.map(m=>{
+      const v = r.filter(x=>x.month===m).reduce((s,x)=>s+x.sales,0);
+      return `<td>${v.toFixed(1)}M</td>`;
+    }).join("");
+    const total = r.reduce((s,x)=>s+x.sales,0);
+    const prof = r.reduce((s,x)=>s+x.profit,0);
+    const mg = total>0?prof/total:0;
+    const cv = r.reduce((s,x)=>s+x.orders,0)/r.reduce((s,x)=>s+x.uv,0);
+    const o = r.reduce((s,x)=>s+x.orders,0);
+    const rt = o>0?r.reduce((s,x)=>s+x.ret*x.orders,0)/o:0;
+    return `<tr><td class="cat"><span class="badge cat-${c}">${c}</span></td>${cells}<td><b>${total.toFixed(1)}M</b></td><td>${prof.toFixed(1)}M</td><td>${fmtPct(mg)}</td><td>${fmtPct(cv)}</td><td>${fmtPct(rt)}</td></tr>`;
+  }).join("");
+  document.getElementById("tableCat").innerHTML = hdr+`<tbody>${body}</tbody>`;
+}
+
+function renderSku() {
+  const skus = [...DATA.skus].sort((a,b)=>b.marginAmt-a.marginAmt);
+
+  charts.skuMargin = new Chart(document.getElementById("chartSkuMargin"), {
+    type:"bar",
+    data:{labels:skus.map(s=>s.name.split(" ")[0]+" "+s.name.split(" ")[1]), datasets:[
+      {label:"매출(M)", data:skus.map(s=>s.sales), backgroundColor:"#93c5fd", borderRadius:6},
+      {label:"마진액(M)", data:skus.map(s=>s.marginAmt), backgroundColor:"#16a34a", borderRadius:6}
+    ]},
+    options:{
+      indexAxis:"y", responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:"top",labels:{usePointStyle:true,boxWidth:8}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw.toFixed(2)}M원`}}},
+      scales:{x:{beginAtZero:true, ticks:{callback:v=>v+"M"}}}
+    }
+  });
+
+  charts.skuBubble = new Chart(document.getElementById("chartSkuBubble"), {
+    type:"bubble",
+    data:{datasets:skus.map(s=>({
+      label:s.name.split(" ").slice(0,2).join(" "),
+      data:[{x:s.sales, y:+(s.margin*100).toFixed(1), r:Math.max(8, s.qty/4)}],
+      backgroundColor:COLORS[s.cat] || "#6b7280"
+    }))},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:"right",labels:{usePointStyle:true,boxWidth:8, font:{size:11}}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: 매출 ${c.raw.x}M, 마진율 ${c.raw.y}%, 판매 ${Math.round(c.raw.r*4)}개`}}},
+      scales:{
+        x:{title:{display:true,text:"누적 매출 (M)"}, beginAtZero:true},
+        y:{title:{display:true,text:"마진율 (%)"}, min:25, max:80}
+      }
+    }
+  });
+
+  const hdr = `<thead><tr><th class="cat">SKU</th><th>등급</th><th>카테고리</th><th>매출</th><th>마진액</th><th>마진율</th><th>판매수량</th><th>회전일수</th><th>반품률</th><th class="cat">비고</th></tr></thead>`;
+  const body = skus.map(s=>`<tr>
+    <td class="cat"><b>${s.name}</b></td>
+    <td><span class="badge badge-${s.grade}">${s.grade}</span></td>
+    <td><span class="badge cat-${s.cat}">${s.cat}</span></td>
+    <td>${s.sales.toFixed(2)}M</td>
+    <td><b>${s.marginAmt.toFixed(2)}M</b></td>
+    <td>${fmtPct(s.margin)}</td>
+    <td>${s.qty}</td>
+    <td>${s.turnover}일</td>
+    <td>${fmtPct(s.ret)}</td>
+    <td class="cat" style="white-space:normal;font-size:12px;color:var(--text-muted)">${s.note}</td>
+  </tr>`).join("");
+  document.getElementById("tableSku").innerHTML = hdr+`<tbody>${body}</tbody>`;
+}
+
+// ============== Tab control ==============
+function activateTab(tab) {
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.tab===tab));
+  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("hidden", p.dataset.panel!==tab));
+  destroyAll();
+  setTimeout(()=>{
+    if (tab==="trend") renderTrend();
+    if (tab==="category") renderCategory();
+    if (tab==="sku") renderSku();
+  }, 50);
+}
+
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>activateTab(t.dataset.tab)));
+document.getElementById("mdFilter").addEventListener("change",()=>{
+  renderKpi();
+  const active = document.querySelector(".tab.active").dataset.tab;
+  activateTab(active);
+});
+
+// Initial render
+renderKpi();
+activateTab("trend");
+</script>
+</body>
+</html>
