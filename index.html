@@ -1,0 +1,522 @@
+<!doctype html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Crm Binder 2026 Dashboard",
+  "schemaVersion": 1,
+  "description": "CRM 관리 바인더 2026 인터랙티브 대시보드 — 한눈에/퍼널/월간/채널/주간 5개 탭, 18개 Chart.js 차트로 시각화. 원본 엑셀(CRM관리바인더(2026)_260511.xlsx)에서 추출한 정적 데이터로 구성."
+}
+</script>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>CRM 관리 바인더 2026 — 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
+    background: #f7f8fa;
+    color: #1f2937;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 60px; }
+  header { margin-bottom: 20px; }
+  header h1 {
+    font-size: 22px;
+    margin: 0 0 6px;
+    letter-spacing: -0.3px;
+  }
+  header .sub { color: #6b7280; font-size: 13px; }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: #eef0f3;
+    border-radius: 10px;
+    margin: 18px 0 22px;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 9px 16px;
+    border: 0;
+    background: transparent;
+    color: #4b5563;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: all .15s;
+  }
+  .tab:hover { color: #1f2937; }
+  .tab.active {
+    background: #fff;
+    color: #1f2937;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    border: 1px solid #eef0f3;
+  }
+  .kpi .label {
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 4px;
+  }
+  .kpi .value {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .kpi .delta {
+    font-size: 11px;
+    margin-top: 2px;
+    color: #6b7280;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .grid.full { grid-template-columns: 1fr; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    border: 1px solid #eef0f3;
+  }
+  .card h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: #374151;
+    font-weight: 600;
+  }
+  .chart-box {
+    position: relative;
+    height: 280px;
+  }
+  .chart-box.tall { height: 340px; }
+  table.mini {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  table.mini th, table.mini td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #eef0f3;
+    text-align: right;
+  }
+  table.mini th { color: #6b7280; font-weight: 500; text-align: right; font-size: 12px; }
+  table.mini th:first-child, table.mini td:first-child { text-align: left; }
+  .pos { color: #059669; }
+  .neg { color: #dc2626; }
+  .note {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #fffbeb;
+    border-left: 3px solid #f59e0b;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #78350f;
+  }
+  .insight {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #eff6ff;
+    border-left: 3px solid #3b82f6;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1e3a8a;
+  }
+  .insight ul, .note ul { margin: 4px 0 0; padding-left: 18px; }
+  .insight li, .note li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📊 CRM 관리 바인더 2026 — 대시보드</h1>
+    <div class="sub">2026년 1~5월 캠페인 성과 · 미샤 · 이비엠 · 잇미샤 · 에스쏠레지아 · 5월 데이터는 11일까지 부분 반영</div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-panel="overview">한눈에</button>
+    <button class="tab" data-panel="funnel">🎯 퍼널 (3월)</button>
+    <button class="tab" data-panel="monthly">📆 월간 트렌드</button>
+    <button class="tab" data-panel="channel">📡 채널 믹스</button>
+    <button class="tab" data-panel="weekly">📊 주간 비교 (17주)</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section class="panel active" id="panel-overview">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">총 발송 인원</div><div class="value">5.78M</div><div class="delta">5,776,756 명</div></div>
+      <div class="kpi"><div class="label">클릭</div><div class="value">774,727</div><div class="delta">CTR 13.41%</div></div>
+      <div class="kpi"><div class="label">주문 고객</div><div class="value">4,969</div><div class="delta">전환율 1.39%</div></div>
+      <div class="kpi"><div class="label">판매 금액</div><div class="value">13.86억</div><div class="delta">발송비 1.13억</div></div>
+      <div class="kpi"><div class="label">ROAS</div><div class="value">12.22 x</div><div class="delta">광고비 대비 매출</div></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>월별 판매금액 (백만원)</h3>
+        <div class="chart-box"><canvas id="ovSales"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>월별 ROAS (배)</h3>
+        <div class="chart-box"><canvas id="ovRoas"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>판매금액 채널 비중</h3>
+        <div class="chart-box"><canvas id="ovChannel"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>월별 클릭수 vs 전환율</h3>
+        <div class="chart-box"><canvas id="ovClickConv"></canvas></div>
+      </div>
+    </div>
+    <div class="insight">
+      <strong>핵심 요약</strong>
+      <ul>
+        <li>3월이 매출(4.45억) · ROAS(14.20배) 모두 최고. 카톡 채널 ROAS 21.12배가 견인</li>
+        <li>카톡 채널이 판매금액의 약 68% 차지. LMS는 약 31%</li>
+        <li>5월은 11일까지 부분 데이터 — 트렌드 단정은 보류</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FUNNEL -->
+  <section class="panel" id="panel-funnel">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">📨 발송</div><div class="value">1,301,194</div><div class="delta">100.00%</div></div>
+      <div class="kpi"><div class="label">👆 클릭</div><div class="value">216,817</div><div class="delta">16.66%</div></div>
+      <div class="kpi"><div class="label">🌐 방문</div><div class="value">68,872</div><div class="delta">5.29%</div></div>
+      <div class="kpi"><div class="label">🛒 주문</div><div class="value">972</div><div class="delta">1.41%</div></div>
+      <div class="kpi"><div class="label">❌ 무반응</div><div class="value">83.34%</div><div class="delta">1,084,377 명</div></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>단계별 잔존 인원 (3월)</h3>
+        <div class="chart-box tall"><canvas id="funnelBar"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>발송 인원 종착지 분포</h3>
+        <div class="chart-box tall"><canvas id="funnelPie"></canvas></div>
+      </div>
+    </div>
+    <div class="insight">
+      <strong>인사이트</strong>
+      <ul>
+        <li>클릭→방문 누수: 클릭 인원 중 약 32%(68,872 / 216,817)만 사이트 방문</li>
+        <li>방문→주문 전환: 1.41% (방문자 100명 중 약 1.4명만 구매)</li>
+        <li>무반응 83% → 타겟 세그먼트 재정의 또는 메시지 A/B 테스트 권장</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- MONTHLY -->
+  <section class="panel" id="panel-monthly">
+    <div class="grid">
+      <div class="card">
+        <h3>📨 발송 인원 (천 명)</h3>
+        <div class="chart-box"><canvas id="mSend"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>👆 클릭수 (천)</h3>
+        <div class="chart-box"><canvas id="mClicks"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>🛒 구매전환율 (%)</h3>
+        <div class="chart-box"><canvas id="mConv"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>💰 판매금액 (백만원)</h3>
+        <div class="chart-box"><canvas id="mSales"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>⚡ ROAS (배)</h3>
+        <div class="chart-box"><canvas id="mRoas"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>📋 월간 요약 표</h3>
+        <table class="mini">
+          <thead><tr><th>지표</th><th>1월</th><th>2월</th><th>3월</th><th>4월</th><th>5월</th></tr></thead>
+          <tbody>
+            <tr><td>발송 (만명)</td><td>117</td><td>130</td><td>156</td><td>158</td><td>17</td></tr>
+            <tr><td>클릭률</td><td>14.15%</td><td>16.66%</td><td>13.42%</td><td>10.31%</td><td>12.17%</td></tr>
+            <tr><td>전환율</td><td>1.22%</td><td>1.41%</td><td>1.30%</td><td>1.67%</td><td>1.32%</td></tr>
+            <tr><td>매출(억)</td><td>2.88</td><td>2.70</td><td>4.45</td><td>3.36</td><td>0.48</td></tr>
+            <tr><td>ROAS</td><td>13.51</td><td>10.64</td><td>14.20</td><td>10.54</td><td>13.49</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note">5월 데이터는 11일까지 부분 반영 — 월말 합산 시 매출·발송 모두 큰 폭으로 상승 예상</div>
+  </section>
+
+  <!-- CHANNEL -->
+  <section class="panel" id="panel-channel">
+    <div class="grid">
+      <div class="card">
+        <h3>판매금액 채널 비중</h3>
+        <div class="chart-box"><canvas id="chSales"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>발송 인원 채널 비중</h3>
+        <div class="chart-box"><canvas id="chSend"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>채널별 클릭률 (%)</h3>
+        <div class="chart-box"><canvas id="chCtr"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>채널별 ROAS (배)</h3>
+        <div class="chart-box"><canvas id="chRoas"></canvas></div>
+      </div>
+    </div>
+    <div class="insight">
+      <strong>채널 인사이트</strong>
+      <ul>
+        <li>발송 인원은 카톡 66% : LMS 34%인데, 판매금액은 카톡 68% : LMS 31%</li>
+        <li>LMS는 클릭률 22% (카톡 9%) 로 도달 후 반응성이 더 좋음</li>
+        <li>카톡은 ROAS 15배 (LMS 8.55배) — 결과적으로 매출 기여도가 가장 큼</li>
+        <li>SMS는 단 2건 발송으로 통계 의미 제한 (ROAS 112배는 outlier)</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- WEEKLY -->
+  <section class="panel" id="panel-weekly">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">금주 발송 캠페인</div><div class="value">14건</div><div class="delta pos">전주 9건 (+5)</div></div>
+      <div class="kpi"><div class="label">금주 클릭률</div><div class="value">9.67%</div><div class="delta neg">전주 10.97% (-1.30%p)</div></div>
+      <div class="kpi"><div class="label">금주 전환율</div><div class="value">1.52%</div><div class="delta neg">전주 1.70% (-0.17%p)</div></div>
+      <div class="kpi"><div class="label">금주 판매금액</div><div class="value">6,935만원</div><div class="delta neg">-22,921 천원</div></div>
+      <div class="kpi"><div class="label">금주 ROAS</div><div class="value">8.25 x</div><div class="delta neg">전주 11.66 (-3.41)</div></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>금주 브랜드별 판매금액</h3>
+        <div class="chart-box"><canvas id="wkBrandSales"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>브랜드별 ROAS (전주 vs 금주)</h3>
+        <div class="chart-box"><canvas id="wkRoas"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>브랜드별 판매금액 (전주 vs 금주, 백만원)</h3>
+        <div class="chart-box"><canvas id="wkSales"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>브랜드별 클릭률 변화 (%)</h3>
+        <div class="chart-box"><canvas id="wkCtr"></canvas></div>
+      </div>
+    </div>
+    <div class="insight">
+      <strong>주간 인사이트</strong>
+      <ul>
+        <li>🏆 이비엠 올라운드 승자 — ROAS 5.61→10.06, 매출 +172%</li>
+        <li>⚠️ 잇미샤 드롭 — 전주 일회성 캠페인 효과 소멸 (ROAS -6.53, 매출 -58%)</li>
+        <li>🚫 에스쏠레지아 17주차 캠페인 없음</li>
+        <li>전체 ROAS 11.66→8.25 하락, 월간 평균(12.22) 아래</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+// ---------- Common config ----------
+const BRAND_COLORS = {
+  미샤: '#ef4444',
+  이비엠: '#10b981',
+  잇미샤: '#8b5cf6',
+  에스쏠레지아: '#f59e0b'
+};
+const PALETTE = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+
+Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#374151';
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.padding = 14;
+
+const MONTHS = ['1월', '2월', '3월', '4월', '5월'];
+const BRANDS3 = ['미샤', '이비엠', '잇미샤'];
+
+// ---------- Tabs ----------
+document.getElementById('tabs').addEventListener('click', e => {
+  const t = e.target.closest('.tab');
+  if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('panel-' + t.dataset.panel).classList.add('active');
+});
+
+// ---------- Overview ----------
+new Chart(document.getElementById('ovSales'), {
+  type: 'bar',
+  data: { labels: MONTHS, datasets: [{ label: '판매금액', data: [288, 270, 445, 336, 48], backgroundColor: '#3b82f6', borderRadius: 6 }] },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+
+new Chart(document.getElementById('ovRoas'), {
+  type: 'line',
+  data: { labels: MONTHS, datasets: [{ label: 'ROAS', data: [13.51, 10.64, 14.20, 10.54, 13.49], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.1)', fill: true, tension: .35, pointRadius: 5, pointBackgroundColor: '#10b981' }] },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, suggestedMax: 20 } } }
+});
+
+new Chart(document.getElementById('ovChannel'), {
+  type: 'doughnut',
+  data: { labels: ['카톡(전체)', 'LMS', 'SMS'], datasets: [{ data: [950342, 429647, 6499], backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'], borderWidth: 0 }] },
+  options: { plugins: { legend: { position: 'bottom' } }, cutout: '55%' }
+});
+
+new Chart(document.getElementById('ovClickConv'), {
+  data: {
+    labels: MONTHS,
+    datasets: [
+      { type: 'bar', label: '클릭수(천)', data: [165, 217, 210, 163, 20], backgroundColor: '#93c5fd', borderRadius: 6, yAxisID: 'y' },
+      { type: 'line', label: '전환율(%)', data: [1.22, 1.41, 1.30, 1.67, 1.32], borderColor: '#dc2626', backgroundColor: '#dc2626', pointRadius: 5, yAxisID: 'y1', tension: .3 }
+    ]
+  },
+  options: {
+    scales: {
+      y: { position: 'left', beginAtZero: true, title: { display: true, text: '클릭수 (천)' } },
+      y1: { position: 'right', beginAtZero: true, suggestedMax: 2, grid: { drawOnChartArea: false }, title: { display: true, text: '전환율 (%)' } }
+    }
+  }
+});
+
+// ---------- Funnel ----------
+new Chart(document.getElementById('funnelBar'), {
+  type: 'bar',
+  data: { labels: ['발송', '클릭', '방문', '주문'], datasets: [{ data: [1301194, 216817, 68872, 972], backgroundColor: ['#3b82f6', '#06b6d4', '#10b981', '#f59e0b'], borderRadius: 6 }] },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.x.toLocaleString() + ' 명' } } },
+    scales: { x: { beginAtZero: true, ticks: { callback: v => (v / 1000).toFixed(0) + 'K' } } }
+  }
+});
+
+new Chart(document.getElementById('funnelPie'), {
+  type: 'doughnut',
+  data: {
+    labels: ['무반응 (클릭 X)', '클릭만 (방문 X)', '방문 (주문 X)', '주문 전환'],
+    datasets: [{ data: [1084377, 147945, 67900, 972], backgroundColor: ['#cbd5e1', '#93c5fd', '#10b981', '#dc2626'], borderWidth: 0 }]
+  },
+  options: {
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed.toLocaleString() + ' 명 (' + (c.parsed / 1301194 * 100).toFixed(2) + '%)' } }
+    },
+    cutout: '50%'
+  }
+});
+
+// ---------- Monthly ----------
+new Chart(document.getElementById('mSend'), {
+  type: 'bar',
+  data: { labels: MONTHS, datasets: [{ data: [1166, 1301, 1565, 1578, 167], backgroundColor: '#3b82f6', borderRadius: 6 }] },
+  options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y.toLocaleString() + ' 천 명' } } } }
+});
+new Chart(document.getElementById('mClicks'), {
+  type: 'line',
+  data: { labels: MONTHS, datasets: [{ data: [165, 217, 210, 163, 20], borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,.1)', fill: true, tension: .35, pointRadius: 5 }] },
+  options: { plugins: { legend: { display: false } } }
+});
+new Chart(document.getElementById('mConv'), {
+  type: 'bar',
+  data: { labels: MONTHS, datasets: [{ data: [1.22, 1.41, 1.30, 1.67, 1.32], backgroundColor: '#f59e0b', borderRadius: 6 }] },
+  options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y.toFixed(2) + '%' } } }, scales: { y: { suggestedMax: 2 } } }
+});
+new Chart(document.getElementById('mSales'), {
+  type: 'bar',
+  data: { labels: MONTHS, datasets: [{ data: [288, 270, 445, 336, 48], backgroundColor: '#3b82f6', borderRadius: 6 }] },
+  options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y.toLocaleString() + ' 백만원' } } } }
+});
+new Chart(document.getElementById('mRoas'), {
+  type: 'line',
+  data: { labels: MONTHS, datasets: [{ data: [13.51, 10.64, 14.20, 10.54, 13.49], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.12)', fill: true, tension: .35, pointRadius: 5 }] },
+  options: { plugins: { legend: { display: false } }, scales: { y: { suggestedMax: 20 } } }
+});
+
+// ---------- Channel ----------
+new Chart(document.getElementById('chSales'), {
+  type: 'doughnut',
+  data: { labels: ['카톡(전체)', 'LMS', 'SMS'], datasets: [{ data: [950342, 429647, 6499], backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'], borderWidth: 0 }] },
+  options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed.toLocaleString() + ' 천원' } } }, cutout: '55%' }
+});
+new Chart(document.getElementById('chSend'), {
+  type: 'doughnut',
+  data: { labels: ['카톡(전체)', 'LMS', 'SMS'], datasets: [{ data: [3826310, 1943449, 6997], backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'], borderWidth: 0 }] },
+  options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed.toLocaleString() + ' 명' } } }, cutout: '55%' }
+});
+new Chart(document.getElementById('chCtr'), {
+  type: 'bar',
+  data: { labels: ['SMS', 'LMS', '카톡'], datasets: [{ data: [25.25, 22.16, 8.95], backgroundColor: ['#f59e0b', '#10b981', '#3b82f6'], borderRadius: 6 }] },
+  options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y.toFixed(2) + '%' } } }, scales: { y: { beginAtZero: true } } }
+});
+new Chart(document.getElementById('chRoas'), {
+  type: 'bar',
+  data: { labels: ['SMS', 'LMS', '카톡'], datasets: [{ data: [112.58, 8.55, 15.05], backgroundColor: ['#f59e0b', '#10b981', '#3b82f6'], borderRadius: 6 }] },
+  options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y.toFixed(2) + ' x' } } }, scales: { y: { beginAtZero: true } } }
+});
+
+// ---------- Weekly ----------
+new Chart(document.getElementById('wkBrandSales'), {
+  type: 'doughnut',
+  data: { labels: BRANDS3, datasets: [{ data: [25.46, 14.65, 27.74], backgroundColor: [BRAND_COLORS.미샤, BRAND_COLORS.이비엠, BRAND_COLORS.잇미샤], borderWidth: 0 }] },
+  options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed.toFixed(2) + ' 백만원' } } }, cutout: '55%' }
+});
+new Chart(document.getElementById('wkRoas'), {
+  type: 'bar',
+  data: {
+    labels: BRANDS3,
+    datasets: [
+      { label: '전주', data: [15.66, 5.61, 11.77], backgroundColor: '#cbd5e1', borderRadius: 4 },
+      { label: '금주', data: [16.14, 10.06, 5.24], backgroundColor: '#3b82f6', borderRadius: 4 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y.toFixed(2) + ' x' } } }, scales: { y: { beginAtZero: true } } }
+});
+new Chart(document.getElementById('wkSales'), {
+  type: 'bar',
+  data: {
+    labels: BRANDS3,
+    datasets: [
+      { label: '전주', data: [19.4, 5.4, 66.4], backgroundColor: '#cbd5e1', borderRadius: 4 },
+      { label: '금주', data: [25.5, 14.6, 27.7], backgroundColor: '#10b981', borderRadius: 4 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y.toFixed(1) + ' 백만원' } } }, scales: { y: { beginAtZero: true } } }
+});
+new Chart(document.getElementById('wkCtr'), {
+  type: 'bar',
+  data: {
+    labels: BRANDS3,
+    datasets: [
+      { label: '전주', data: [10.19, 6.99, 11.96], backgroundColor: '#cbd5e1', borderRadius: 4 },
+      { label: '금주', data: [8.01, 9.26, 10.29], backgroundColor: '#f59e0b', borderRadius: 4 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y.toFixed(2) + '%' } } }, scales: { y: { beginAtZero: true } } }
+});
+</script>
+</body>
+</html>
